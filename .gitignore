@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.env
+*.log
+data/*.db
+data/*.db-*
+data/quarantine/*
+logs/*
+reports/*

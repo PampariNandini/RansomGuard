@@ -1,0 +1,38 @@
+project:
+  name: RansomGuard
+  version: "1.0.0"
+  environment: development
+
+monitoring:
+  enabled: true
+  watch_directory: data/sandbox
+  recursive: true
+  event_deduplication_seconds: 1.0
+  process_snapshot_seconds: 10
+
+detection:
+  sliding_window_seconds: 60
+  analysis_interval_seconds: 5
+  rapid_modification_threshold: 20
+  mass_rename_threshold: 10
+  high_entropy_threshold: 7.2
+  cpu_spike_threshold: 80.0
+  critical_score_threshold: 80
+  alert_score_threshold: 40
+
+response:
+  simulation_mode: true
+  quarantine_directory: data/quarantine
+  preserve_original_files: true
+
+database:
+  url: sqlite:///data/ransomguard.db
+
+logging:
+  level: INFO
+  file: logs/ransomguard.log
+  rotation: 5 MB
+  retention: 7 days
+
+dashboard:
+  refresh_seconds: 3
