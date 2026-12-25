@@ -32,6 +32,8 @@ services:
 
   dashboard:
     image: ransomguard:local
+    environment:
+      PYTHONPATH: /app
     command: ["streamlit", "run", "app/dashboard/main.py", "--server.address", "0.0.0.0", "--server.port", "8501", "--server.headless", "true"]
     init: true
     restart: unless-stopped

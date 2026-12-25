@@ -11,3 +11,7 @@ data/*.db-*
 data/quarantine/*
 logs/*
 reports/*
+
+# Runtime sandbox files
+data/sandbox/*
+!data/sandbox/.gitkeep

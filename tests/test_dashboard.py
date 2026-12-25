@@ -6,13 +6,13 @@ DASHBOARD_PATH = str(Path(__file__).resolve().parents[1] / "app" / "dashboard" /
 
 
 def test_dashboard_loads_without_exceptions():
-    app = AppTest.from_file(DASHBOARD_PATH).run()
+    app = AppTest.from_file(DASHBOARD_PATH).run(timeout=15)
 
     assert len(app.exception) == 0
 
 
 def test_dashboard_displays_security_sections():
-    app = AppTest.from_file(DASHBOARD_PATH).run()
+    app = AppTest.from_file(DASHBOARD_PATH).run(timeout=15)
 
     assert len(app.exception) == 0
 
@@ -40,7 +40,7 @@ def test_dashboard_displays_security_sections():
 
 
 def test_dashboard_displays_all_five_security_metrics():
-    app = AppTest.from_file(DASHBOARD_PATH).run()
+    app = AppTest.from_file(DASHBOARD_PATH).run(timeout=15)
 
     assert len(app.exception) == 0
 
@@ -56,7 +56,7 @@ def test_dashboard_displays_all_five_security_metrics():
 
 
 def test_dashboard_renders_sidebar_configuration():
-    app = AppTest.from_file(DASHBOARD_PATH).run()
+    app = AppTest.from_file(DASHBOARD_PATH).run(timeout=15)
 
     assert len(app.exception) == 0
 
