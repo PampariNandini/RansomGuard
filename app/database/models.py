@@ -89,3 +89,68 @@ class QuarantineEvidence(Base):
     simulation_mode: Mapped[bool] = mapped_column(Boolean, default=True)
     action: Mapped[str] = mapped_column(String(50), default="evidence_copy")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+
+class DetectionScan(Base):
+    """Persistent record of an individual behavioral detection scan."""
+
+    __tablename__ = "detection_scans"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    timestamp: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, index=True
+    )
+    threat_score: Mapped[int] = mapped_column(Integer, default=0)
+    severity: Mapped[str] = mapped_column(String(30), index=True)
+    event_count: Mapped[int] = mapped_column(Integer, default=0)
+    modified_count: Mapped[int] = mapped_column(Integer, default=0)
+    rename_count: Mapped[int] = mapped_column(Integer, default=0)
+    process_count: Mapped[int] = mapped_column(Integer, default=0)
+    alert_created: Mapped[bool] = mapped_column(Boolean, default=False)
+    incident_created: Mapped[bool] = mapped_column(Boolean, default=False)
+    alert_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    incident_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+    signals: Mapped[list["DetectionSignal"]] = relationship(
+        back_populates="scan",
+        cascade="all, delete-orphan",
+        order_by="DetectionSignal.id",
+    )
+
+
+class DetectionSignal(Base):
+    """Explainable signal associated with one detection scan."""
+
+    __tablename__ = "detection_signals"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    scan_id: Mapped[int] = mapped_column(
+        ForeignKey("detection_scans.id", ondelete="CASCADE"),
+        index=True,
+    )
+    signal_name: Mapped[str] = mapped_column(String(100), index=True)
+    weight: Mapped[int] = mapped_column(Integer)
+    observed_value: Mapped[str | None] = mapped_column(Text, nullable=True)
+    threshold_value: Mapped[str | None] = mapped_column(Text, nullable=True)
+    evidence: Mapped[str] = mapped_column(Text)
+
+    scan: Mapped["DetectionScan"] = relationship(back_populates="signals")
+
+
+class AuditLog(Base):
+    """Records authenticated actions performed through the REST API."""
+
+    __tablename__ = "audit_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    actor: Mapped[str] = mapped_column(String(255), index=True)
+    role: Mapped[str] = mapped_column(String(30))
+    action: Mapped[str] = mapped_column(String(100), index=True)
+    resource_type: Mapped[str] = mapped_column(String(100))
+    resource_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    details: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_ip: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    timestamp: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, index=True
+    )

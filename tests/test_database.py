@@ -27,6 +27,9 @@ def test_database_tables_are_created(tmp_path):
             "security_alerts",
             "incidents",
             "quarantine_evidence",
+            "detection_scans",
+            "detection_signals",
+            "audit_logs",
         }
     finally:
         db.close()

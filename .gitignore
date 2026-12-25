@@ -15,3 +15,6 @@ reports/*
 # Runtime sandbox files
 data/sandbox/*
 !data/sandbox/.gitkeep
+
+# Local database backups
+backups/

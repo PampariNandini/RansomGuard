@@ -14,6 +14,7 @@ from app.database.models import (
     ProcessRecord,
     QuarantineEvidence,
     SecurityAlert,
+    DetectionScan,
 )
 
 # ---------------------------------------------------------
@@ -402,6 +403,12 @@ def load_dashboard_data():
             .limit(200)
         ).all()
 
+        scans = db.scalars(
+            select(DetectionScan)
+            .order_by(DetectionScan.timestamp.desc())
+            .limit(50)
+        ).all()
+
         latest_processes = {}
         for process in processes:
             if process.pid not in latest_processes:
@@ -441,6 +448,7 @@ def load_dashboard_data():
                 {
                     "ID": item.id,
                     "Title": item.title,
+                    "Description": item.description,
                     "Severity": item.severity,
                     "Score": item.threat_score,
                     "Status": item.status,
@@ -461,6 +469,35 @@ def load_dashboard_data():
                     "Created": item.created_at,
                 }
                 for item in evidence
+            ],
+            "scans": [
+                {
+                    "Scan ID": item.id,
+                    "Incident ID": item.incident_id,
+                    "Time": item.timestamp,
+                    "Threat Score": item.threat_score,
+                    "Severity": item.severity,
+                    "Events": item.event_count,
+                    "Modifications": item.modified_count,
+                    "Renames": item.rename_count,
+                    "Processes": item.process_count,
+                    "Signals": len(item.signals),
+                    "Alert Created": item.alert_created,
+                    "Incident Created": item.incident_created,
+                }
+                for item in scans
+            ],
+            "scan_signals": [
+                {
+                    "Scan ID": item.id,
+                    "Signal": signal.signal_name,
+                    "Weight": signal.weight,
+                    "Observed": signal.observed_value,
+                    "Threshold": signal.threshold_value,
+                    "Evidence": signal.evidence,
+                }
+                for item in scans
+                for signal in item.signals
             ],
             "processes": [
                 {
@@ -587,6 +624,37 @@ def render_dashboard():
     left, right = st.columns([1, 1.5])
 
     with left:
+        st.subheader("MITRE ATT&CK Coverage")
+        from app.detectors.mitre_mapper import map_signals
+        mitre_signal_names = [
+            item["Signal"] for item in data.get("scan_signals", [])
+        ]
+        mitre_mappings = map_signals(mitre_signal_names)
+        if mitre_mappings:
+            mitre_rows = [
+                {
+                    "Technique": item["technique_id"],
+                    "Name": item["name"],
+                    "Tactic": item["tactic"],
+                    "Matched Signals": ", ".join(item["matched_signals"]),
+                    "Signal Matches": item["match_count"],
+                    "Confidence": item["confidence"],
+                }
+                for item in mitre_mappings
+            ]
+            st.metric("Observed ATT&CK Techniques", len(mitre_mappings))
+            st.dataframe(
+                pd.DataFrame(mitre_rows),
+                use_container_width=True,
+                hide_index=True,
+            )
+            st.caption(
+                "Behavioral associations only; mappings do not confirm "
+                "malicious activity or adversary attribution."
+            )
+        else:
+            st.info("No ATT&CK techniques mapped yet. Run a detection scan first.")
+
         st.subheader("Threat Score")
 
         if data["alerts"]:
@@ -683,6 +751,34 @@ def render_dashboard():
                 '<div class="rg-empty">No security alerts recorded yet.</div>',
                 unsafe_allow_html=True,
             )
+
+    # DETECTION SCAN HISTORY
+    st.markdown(
+        '<div class="rg-section">◈ Detection Scan History and Signal Evidence</div>',
+        unsafe_allow_html=True,
+    )
+
+    if data["scans"]:
+        st.caption(
+            f'{len(data["scans"])} most recent persisted behavioral scans.'
+        )
+        st.dataframe(
+            pd.DataFrame(data["scans"]),
+            width="stretch",
+            hide_index=True,
+        )
+
+        if data["scan_signals"]:
+            with st.expander("Inspect explainable detection signals"):
+                st.dataframe(
+                    pd.DataFrame(data["scan_signals"]),
+                    width="stretch",
+                    hide_index=True,
+                )
+        else:
+            st.info("Recorded scans contain no triggered detection signals.")
+    else:
+        st.info("No manual detection scans have been recorded yet.")
 
     # FILESYSTEM ACTIVITY
     st.markdown(
@@ -875,11 +971,173 @@ def render_dashboard():
     )
 
     if data["incidents"]:
+        incident_df = pd.DataFrame(data["incidents"])
         st.dataframe(
-            pd.DataFrame(data["incidents"]),
+            incident_df,
             width="stretch",
             hide_index=True,
         )
+
+        incident_ids = [item["ID"] for item in data["incidents"]]
+
+        selected_incident_id = st.selectbox(
+            "Select incident to investigate",
+            options=incident_ids,
+            format_func=lambda value: next(
+                (
+                    f"#{item['ID']} — {item['Title']} "
+                    f"({item['Severity']})"
+                    for item in data["incidents"]
+                    if item["ID"] == value
+                ),
+                f"Incident #{value}",
+            ),
+            key="incident_investigation_selector",
+        )
+
+        selected_incident = next(
+            item for item in data["incidents"]
+            if item["ID"] == selected_incident_id
+        )
+
+        linked_alerts = [
+            item for item in data["alerts"]
+            if item["Incident ID"] == selected_incident_id
+        ]
+
+        linked_scans = [
+            item for item in data["scans"]
+            if item["Incident ID"] == selected_incident_id
+        ]
+
+        linked_evidence = [
+            item for item in data["evidence"]
+            if item["Incident ID"] == selected_incident_id
+        ]
+
+        incident_created = selected_incident["Created"]
+        incident_resolved = selected_incident["Resolved"] or datetime.now(timezone.utc)
+
+        def normalize_incident_time(value):
+            if value.tzinfo is None:
+                return value.replace(tzinfo=timezone.utc)
+            return value
+
+        start_time = normalize_incident_time(incident_created)
+        end_time = normalize_incident_time(incident_resolved)
+
+        correlated_events = []
+        for event in data["events"]:
+            event_time = normalize_incident_time(event["Time"])
+            if start_time <= event_time <= end_time:
+                correlated_events.append(event)
+
+        st.markdown("### Selected Incident Overview")
+        st.caption(selected_incident["Description"])
+
+        metric_columns = st.columns(5)
+        metric_columns[0].metric("Severity", selected_incident["Severity"])
+        metric_columns[1].metric("Threat Score", selected_incident["Score"])
+        metric_columns[2].metric("Linked Alerts", len(linked_alerts))
+        metric_columns[3].metric("Detection Scans", len(linked_scans))
+        metric_columns[4].metric("Evidence Copies", len(linked_evidence))
+
+        st.markdown("### Incident Investigation Timeline")
+
+        timeline = []
+
+        for item in linked_alerts:
+            timeline.append({
+                "Time": item["Time"],
+                "Event": "Security Alert",
+                "Source": "SecurityAlert",
+                "Correlation": "Directly linked",
+                "Details": item["Title"],
+                "Severity": item["Severity"],
+                "Record ID": item["ID"],
+            })
+
+        for item in linked_scans:
+            timeline.append({
+                "Time": item["Time"],
+                "Event": "Detection Scan",
+                "Source": "DetectionScan",
+                "Correlation": "Directly linked",
+                "Details": (
+                    f"Score {item['Threat Score']}; "
+                    f"{item['Events']} events; "
+                    f"{item['Signals']} signals"
+                ),
+                "Severity": item["Severity"],
+                "Record ID": item["Scan ID"],
+            })
+
+        for item in correlated_events:
+            timeline.append({
+                "Time": item["Time"],
+                "Event": "Filesystem Activity",
+                "Source": "FileEvent",
+                "Correlation": "Time-correlated",
+                "Details": f"{item['Type']}: {item['Source']}",
+                "Severity": "-",
+                "Record ID": item["ID"],
+            })
+
+        for item in linked_evidence:
+            timeline.append({
+                "Time": item["Created"],
+                "Event": "Evidence Preserved",
+                "Source": "QuarantineEvidence",
+                "Correlation": "Directly linked",
+                "Details": (
+                    f"{item['Original File']} | "
+                    f"SHA-256: {item['SHA-256']}"
+                ),
+                "Severity": "-",
+                "Record ID": item["ID"],
+            })
+
+        timeline.sort(
+            key=lambda item: normalize_incident_time(item["Time"])
+        )
+
+        if timeline:
+            st.dataframe(
+                pd.DataFrame(timeline),
+                width="stretch",
+                hide_index=True,
+            )
+        else:
+            st.info("No investigation timeline records are available yet.")
+
+        st.caption(
+            "Directly linked records have an explicit incident association. "
+            "Time-correlated filesystem events fall within the incident "
+            "window; temporal proximity does not prove causation."
+        )
+
+        st.markdown("### Detection Signal Evidence")
+
+        if linked_scans:
+            linked_scan_ids = {
+                item["Scan ID"] for item in linked_scans
+            }
+            linked_signals = [
+                item for item in data["scan_signals"]
+                if item["Scan ID"] in linked_scan_ids
+            ]
+
+            if linked_signals:
+                st.dataframe(
+                    pd.DataFrame(linked_signals),
+                    width="stretch",
+                    hide_index=True,
+                )
+            else:
+                st.info("No detection signals were recorded for this incident.")
+        else:
+            st.info("No detection scans are directly linked to this incident.")
+
     else:
         st.info("No incidents have been generated.")
 

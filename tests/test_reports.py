@@ -11,6 +11,8 @@ from app.database.models import (
     SecurityAlert,
     Incident,
     QuarantineEvidence,
+    DetectionScan,
+    DetectionSignal,
 )
 from app.reports.report_generator import build_full_report, report_to_csv
 
@@ -37,6 +39,8 @@ def test_empty_database_report(db):
         "total_alerts": 0,
         "total_incidents": 0,
         "total_quarantine_evidence": 0,
+        "total_detection_scans": 0,
+        "total_detection_signals": 0,
     }
     assert report["file_events"] == []
     assert report["security_alerts"] == []
@@ -142,3 +146,119 @@ def test_csv_header_and_empty_export(db):
     assert "record_type" in rows[0] if rows else "record_type" in output
     assert rows == []
     assert output.endswith("\r\n")
+
+
+
+def test_report_includes_detection_scans_and_signals(db):
+    scan = DetectionScan(
+        threat_score=75,
+        severity="high",
+        event_count=12,
+        modified_count=8,
+        rename_count=2,
+        process_count=3,
+    )
+    db.add(scan)
+    db.flush()
+
+    db.add(
+        DetectionSignal(
+            scan_id=scan.id,
+            signal_name="burst_modification",
+            weight=15,
+            observed_value="8",
+            threshold_value="8",
+            evidence="8 modifications in 10 seconds",
+        )
+    )
+    db.commit()
+
+    report = build_full_report(db)
+
+    assert report["summary"]["total_detection_scans"] == 1
+    assert report["summary"]["total_detection_signals"] == 1
+    assert report["detection_scans"][0]["threat_score"] == 75
+    assert report["detection_signals"][0]["signal_name"] == (
+        "burst_modification"
+    )
+
+
+def test_csv_includes_detection_scan_and_signal_records(db):
+    scan = DetectionScan(threat_score=65, severity="high")
+    db.add(scan)
+    db.flush()
+
+    db.add(
+        DetectionSignal(
+            scan_id=scan.id,
+            signal_name="entropy_cluster",
+            weight=15,
+            observed_value="3",
+            threshold_value="3",
+            evidence="Three high-entropy files",
+        )
+    )
+    db.commit()
+
+    report = build_full_report(db)
+    rows = list(csv.DictReader(io.StringIO(report_to_csv(report))))
+
+    record_types = {row["record_type"] for row in rows}
+    assert "detection_scan" in record_types
+    assert "detection_signal" in record_types
+
+
+def test_report_includes_mitre_coverage(db):
+    scan = DetectionScan(threat_score=85, severity="critical")
+    db.add(scan)
+    db.flush()
+    db.add_all([
+        DetectionSignal(
+            scan_id=scan.id,
+            signal_name="high_entropy",
+            weight=25,
+            observed_value="7.8",
+            threshold_value="7.2",
+            evidence="High entropy detected",
+        ),
+        DetectionSignal(
+            scan_id=scan.id,
+            signal_name="mass_rename",
+            weight=30,
+            observed_value="10",
+            threshold_value="10",
+            evidence="Mass rename activity",
+        ),
+    ])
+    db.commit()
+
+    report = build_full_report(db)
+    assert len(report["mitre_coverage"]) == 1
+    mapping = report["mitre_coverage"][0]
+    assert mapping["technique_id"] == "T1486"
+    assert mapping["scan_id"] == scan.id
+    assert mapping["match_count"] == 2
+
+
+def test_csv_includes_mitre_mapping_records(db):
+    scan = DetectionScan(threat_score=85, severity="critical")
+    db.add(scan)
+    db.flush()
+    db.add(DetectionSignal(
+        scan_id=scan.id,
+        signal_name="high_entropy",
+        weight=25,
+        observed_value="7.8",
+        threshold_value="7.2",
+        evidence="High entropy detected",
+    ))
+    db.commit()
+
+    report = build_full_report(db)
+    rows = list(csv.DictReader(io.StringIO(report_to_csv(report))))
+    mappings = [
+        row for row in rows
+        if row["record_type"] == "mitre_technique_mapping"
+    ]
+    assert len(mappings) == 1
+    assert mappings[0]["technique_id"] == "T1486"

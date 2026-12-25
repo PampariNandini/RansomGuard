@@ -23,6 +23,12 @@ services:
       - ./data:/app/data
       - ./logs:/app/logs
       - ./reports:/app/reports
+    environment:
+      RG_JWT_SECRET: ${RG_JWT_SECRET:?Set RG_JWT_SECRET in .env}
+      RG_ADMIN_USERNAME: ${RG_ADMIN_USERNAME:-admin}
+      RG_ADMIN_PASSWORD_HASH: ${RG_ADMIN_PASSWORD_HASH:?Set RG_ADMIN_PASSWORD_HASH in .env}
+      RG_ANALYST_USERNAME: ${RG_ANALYST_USERNAME:-analyst}
+      RG_ANALYST_PASSWORD_HASH: ${RG_ANALYST_PASSWORD_HASH:?Set RG_ANALYST_PASSWORD_HASH in .env}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
       interval: 30s

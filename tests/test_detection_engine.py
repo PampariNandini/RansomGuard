@@ -146,3 +146,61 @@ def test_severity_uses_configured_critical_threshold(database):
         assert engine._severity(39) == "low"
     finally:
         CONFIG["detection"]["critical_score_threshold"] = original
+
+
+def test_burst_modifications_trigger_detection(database):
+    for number in range(8):
+        add_event(
+            database,
+            source=f"burst_{number}.txt",
+            seconds_ago=2,
+        )
+
+    result = DetectionEngine(database).analyze()
+
+    assert "burst_modification" in result["signals"]
+    assert result["burst_modification_count"] == 8
+    assert result["signals"]["burst_modification"]["threshold"] == 8
+    assert result["signals"]["burst_modification"]["weight"] == 15
+
+
+def test_modifications_spread_over_time_do_not_trigger_burst(database):
+    for number in range(8):
+        add_event(
+            database,
+            source=f"spread_{number}.txt",
+            seconds_ago=number * 2,
+        )
+
+    result = DetectionEngine(database).analyze()
+
+    assert "burst_modification" not in result["signals"]
+    assert result["burst_modification_count"] < 8
+
+
+def test_entropy_cluster_requires_distinct_files(database):
+    for number in range(3):
+        add_event(
+            database,
+            entropy=7.8,
+            source=f"encrypted_{number}.bin",
+        )
+
+    result = DetectionEngine(database).analyze()
+
+    assert "entropy_cluster" in result["signals"]
+    assert result["unique_high_entropy_count"] == 3
+    assert result["signals"]["entropy_cluster"]["threshold"] == 3
+
+
+def test_detection_signals_include_explainable_evidence(database):
+    for number in range(20):
+        add_event(database, source=f"explain_{number}.txt")
+
+    result = DetectionEngine(database).analyze()
+    signal = result["signals"]["rapid_modification"]
+
+    assert signal["observed"] == 20
+    assert signal["threshold"] == 20
+    assert signal["weight"] == 40
+    assert "20 file modifications" in signal["evidence"]

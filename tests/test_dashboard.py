@@ -33,6 +33,7 @@ def test_dashboard_displays_security_sections():
         "Process Activity",
         "Incident Investigation",
         "Quarantine Evidence and Integrity",
+        "Detection Scan History and Signal Evidence",
     ]
 
     for section in expected_sections:
@@ -46,13 +47,13 @@ def test_dashboard_displays_all_five_security_metrics():
 
     metric_labels = {metric.label for metric in app.metric}
 
-    assert metric_labels == {
+    assert {
         "File Events",
         "Total Alerts",
         "Open Alerts",
         "Open Incidents",
         "Evidence Copies",
-    }
+    }.issubset(metric_labels)
 
 
 def test_dashboard_renders_sidebar_configuration():

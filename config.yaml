@@ -13,10 +13,16 @@ monitoring:
 detection:
   sliding_window_seconds: 60
   analysis_interval_seconds: 5
+  correlation_window_seconds: 300
   rapid_modification_threshold: 20
+  burst_window_seconds: 10
+  burst_modification_threshold: 8
+  entropy_cluster_threshold: 3
   mass_rename_threshold: 10
   high_entropy_threshold: 7.2
   cpu_spike_threshold: 80.0
+  high_score_threshold: 60
+  medium_score_threshold: 40
   critical_score_threshold: 80
   alert_score_threshold: 40
 

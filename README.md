@@ -67,36 +67,6 @@ Monitoring is configured for the project sandbox. Simulation mode is enabled by 
 
 Edit `config.yaml` to configure monitoring, detection thresholds, database, logging, quarantine, and dashboard refresh settings. API settings updates currently apply in memory and are not persisted to the YAML file.
 
-## Testing
-
-Run the test suite:
-
-```bash
-python -m pytest tests -q
-```
-
-Run coverage:
-
-```bash
-python -m pytest tests --cov=app --cov-report=term-missing
-```
-
-Latest recorded test result: 81 passed, with approximately 92% overall coverage.
-
-## Docker
-
-Dockerfile and Compose configuration are included. Docker deployment was verified on 25 December 2026.
-
-The runtime, API, and dashboard services were running. The API health endpoint returned `healthy`, and the Streamlit dashboard health endpoint returned `ok`.
-
-Verify the deployment with:
-
-```bash
-docker compose ps
-curl -fsS http://localhost:8000/health
-curl -fsS http://localhost:8501/_stcore/health
-```
-
 ## Project Structure
 
 - `app/core/` – monitoring, configuration, runtime, and process collection
@@ -109,3 +79,53 @@ curl -fsS http://localhost:8501/_stcore/health
 - `tests/` – automated tests
 - `data/sandbox/` – monitored test directory
 - `data/quarantine/` – preserved evidence copies
+
+## Advanced Features
+
+- Behavioral ransomware detection using sliding-window analysis.
+- Burst modification and entropy-cluster detection.
+- Explainable threat scoring and severity classification.
+- MITRE ATT&CK T1486 behavioral mapping.
+- Incident investigation with chronological timelines.
+- JWT authentication with Admin and Analyst roles.
+- Argon2 password verification and role-based access.
+- Audit logging for important security operations.
+- SHA-256 verified evidence preservation.
+- FastAPI REST API and Streamlit dashboard.
+- JSON and CSV report exports.
+
+## API Security
+
+The API uses JWT bearer tokens. Administrative operations require the Admin role. Analysts have restricted access. Audit logs are available to administrators.
+
+Keep `.env` private. Never publish passwords, password hashes, or JWT secrets.
+
+## Testing
+
+Latest local verification:
+- 130 automated tests passed.
+- 91.42% total code coverage.
+- Coverage enforcement threshold: 90%.
+
+Run tests using `python -m pytest -q`.
+
+## Docker Deployment
+
+The project includes Dockerfile and Docker Compose configuration with three services: runtime, API, and dashboard.
+
+Run `docker compose up -d --build` to build and start the services.
+
+## Limitations
+
+- Detection identifies suspicious behavior, not confirmed ransomware.
+- MITRE mapping currently supports T1486 only.
+- File events do not independently identify the responsible process.
+- Container process monitoring is limited to processes visible inside the container.
+- API settings changes are currently in-memory only.
+- Use simulation mode and harmless test files.
+
+## Author
+
+Pampari Nandini
+
+GitHub: https://github.com/PampariNandini
