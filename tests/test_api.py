@@ -224,3 +224,64 @@ def test_manual_scan_returns_server_error_when_detection_fails(
 
     assert response.status_code == 500
     assert response.json()["detail"] == "Manual scan failed."
+
+
+
+def test_json_report_export_endpoint(api_client):
+    response = api_client.get("/reports/export?format=json")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("application/json")
+    assert 'filename="ransomguard_security_report.json"' in response.headers["content-disposition"]
+
+    report = response.json()
+    assert report["report_name"] == "RansomGuard Security Report"
+    assert report["summary"]["total_file_events"] == 0
+
+
+def test_csv_report_export_endpoint(api_client):
+    response = api_client.get("/reports/export?format=csv")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/csv")
+    assert 'filename="ransomguard_security_report.csv"' in response.headers["content-disposition"]
+    assert "record_type" in response.text
+
+
+def test_report_export_rejects_invalid_format(api_client):
+    response = api_client.get("/reports/export?format=xml")
+
+    assert response.status_code == 422
+
+
+def test_report_export_returns_server_error_on_failure(api_client, monkeypatch):
+    def fail_report(db):
+        raise RuntimeError("Simulated report failure")
+
+    monkeypatch.setattr("app.api.main.build_full_report", fail_report)
+
+    response = api_client.get("/reports/export?format=json")
+
+    assert response.status_code == 500
+    assert response.json()["detail"] == "Report export failed."
+
+
+def test_settings_reject_alert_threshold_above_critical(api_client):
+    original_alert = CONFIG["detection"]["alert_score_threshold"]
+    original_critical = CONFIG["detection"]["critical_score_threshold"]
+
+    try:
+        response = api_client.post(
+            "/settings",
+            json={
+                "alert_score_threshold": 90,
+                "critical_score_threshold": 80,
+            },
+        )
+
+        assert response.status_code == 422
+        assert CONFIG["detection"]["alert_score_threshold"] == original_alert
+        assert CONFIG["detection"]["critical_score_threshold"] == original_critical
+    finally:
+        CONFIG["detection"]["alert_score_threshold"] = original_alert
+        CONFIG["detection"]["critical_score_threshold"] = original_critical

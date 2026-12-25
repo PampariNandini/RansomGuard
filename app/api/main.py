@@ -276,6 +276,13 @@ def update_settings(settings: SettingsUpdate):
         )
 
     detection_config = CONFIG["detection"]
+    candidate = {**detection_config, **updates}
+
+    if candidate["alert_score_threshold"] > candidate["critical_score_threshold"]:
+        raise HTTPException(
+            status_code=422,
+            detail="Alert score threshold cannot exceed critical score threshold.",
+        )
 
     for key, value in updates.items():
         detection_config[key] = value

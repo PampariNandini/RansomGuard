@@ -16,9 +16,11 @@ class DetectionEngine:
         self.session_factory = session_factory
         self.config = CONFIG["detection"]
 
-    @staticmethod
-    def _severity(score: int) -> str:
-        if score >= 80:
+    def _severity(self, score: int) -> str:
+        critical_threshold = int(
+            self.config.get("critical_score_threshold", 80)
+        )
+        if score >= critical_threshold:
             return "critical"
         if score >= 60:
             return "high"

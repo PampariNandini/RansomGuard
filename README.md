@@ -85,7 +85,17 @@ Latest recorded test result: 81 passed, with approximately 92% overall coverage.
 
 ## Docker
 
-Dockerfile and Compose configuration are included. Docker deployment has not yet been built or verified.
+Dockerfile and Compose configuration are included. Docker deployment was verified on 25 December 2026.
+
+The runtime, API, and dashboard services were running. The API health endpoint returned `healthy`, and the Streamlit dashboard health endpoint returned `ok`.
+
+Verify the deployment with:
+
+```bash
+docker compose ps
+curl -fsS http://localhost:8000/health
+curl -fsS http://localhost:8501/_stcore/health
+```
 
 ## Project Structure
 

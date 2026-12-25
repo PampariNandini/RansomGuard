@@ -128,3 +128,21 @@ def test_old_events_are_excluded_from_window(database):
     result = DetectionEngine(database).analyze()
     assert result["event_count"] == 0
     assert result["threat_score"] == 0
+
+
+
+def test_severity_uses_configured_critical_threshold(database):
+    from app.core.config import CONFIG
+
+    original = CONFIG["detection"]["critical_score_threshold"]
+
+    try:
+        CONFIG["detection"]["critical_score_threshold"] = 90
+        engine = DetectionEngine(database)
+
+        assert engine._severity(85) == "high"
+        assert engine._severity(90) == "critical"
+        assert engine._severity(40) == "medium"
+        assert engine._severity(39) == "low"
+    finally:
+        CONFIG["detection"]["critical_score_threshold"] = original
