@@ -126,25 +126,25 @@ Run `docker compose up -d --build` to build and start the services.
 
 ## Screenshots & Demo
 
-The following screenshots demonstrate the RansomGuard security dashboard, detection workflow, incident investigation, evidence preservation, MITRE ATT&CK mapping, and API documentation.
+The following screenshots demonstrate the RansomGuard security dashboard, threat analytics, detection history, filesystem activity, incident investigation, incident timeline, and API documentation.
 
 ### 1. Main Security Dashboard
 ![Main Dashboard](screenshots/01_Main_Dashboard.png)
 
-### 2. Threat Detection
-![Threat Detection](screenshots/02_Threat_Detection.png)
+### 2. Threat Analytics
+![Threat Analytics](screenshots/02_Threat_Analytics.png)
 
 ### 3. Detection History
 ![Detection History](screenshots/03_Detection_History.png)
 
 ### 4. Incident Investigation
-![Incident Investigation](screenshots/04_Incident_Investigation.png)
+![Incident Investigation](screenshots/04_Filesystem_Activity_Alerts.png)
 
-### 5. Quarantine Evidence
-![Quarantine Evidence](screenshots/05_Quarantine_Evidence.png)
+### 5. Incident Investigation
+![Incident Investigation](screenshots/05_Incident_Investigation.png)
 
-### 6. MITRE ATT&CK Mapping
-![MITRE ATT&CK](screenshots/06_MITRE_ATT&CK.png)
+### 6. Incident Timeline
+![MITRE ATT&CK](screenshots/06_Incident_Timeline.png)
 
 ### 7. REST API Documentation
 ![API Documentation](screenshots/07_API_Documentation.png)
