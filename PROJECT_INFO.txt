@@ -1,3 +1,34 @@
 Project: RansomGuard
 Version: 1.0.0
 Environment: Development
+
+Description:
+Python-based ransomware behavior detection and response platform.
+
+Core Features:
+- Real-time filesystem monitoring
+- File entropy analysis
+- Explainable behavioral threat scoring
+- Alert and incident management
+- MITRE ATT&CK T1486 behavioral mapping
+- SHA-256 evidence preservation
+- JWT authentication and role-based access control
+- Security audit logging
+- FastAPI REST API
+- Streamlit security dashboard
+- JSON and CSV reports
+- Docker Compose deployment
+
+Technology Stack:
+Python, FastAPI, Streamlit, SQLAlchemy, SQLite, Watchdog,
+psutil, Plotly, PyJWT, Argon2, pytest, Docker.
+
+Verification:
+131 automated tests passed.
+93.34% local code coverage.
+GitHub Actions CI: Passed.
+
+Safety:
+Simulation mode enabled by default.
+Original files are preserved during evidence copying.
+Designed for controlled sandbox testing.

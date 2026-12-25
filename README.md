@@ -103,8 +103,8 @@ Keep `.env` private. Never publish passwords, password hashes, or JWT secrets.
 ## Testing
 
 Latest local verification:
-- 130 automated tests passed.
-- 91.42% total code coverage.
+- 131 automated tests passed.
+- 93.34% total code coverage.
 - Coverage enforcement threshold: 90%.
 
 Run tests using `python -m pytest -q`.
